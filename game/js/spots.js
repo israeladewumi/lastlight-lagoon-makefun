@@ -1,4 +1,5 @@
 // spots.js - the six fishing spots, the four times of day, and the wind.
+// Each spot favours three families and hosts two named legends.
 // Spot and time together decide which fish are awake and how fast they bite.
 
 export const TIMES = [
@@ -11,37 +12,37 @@ export const TIMES = [
 export const SPOTS = [
   {
     id: 'reed-shallows', name: 'Reed Shallows', depth: 2, bestTime: 0, biteSpeed: 1.25,
-    favoured: ['ember-koi', 'pearl-trout'], legend: 'The Reed Grandmother',
+    favoured: ['ember-koi', 'pearl-trout', 'coral-goby'], legend: 'The Reed Grandmother', legend2: 'The Reed Ferryman',
     mapX: 0.16, mapY: 0.62, accent: '#7fb069',
     blurb: 'Warm shallows. Small fish, fast bites, kind water.',
   },
   {
     id: 'lantern-jetty', name: 'Lantern Jetty', depth: 4, bestTime: 2, biteSpeed: 1.1,
-    favoured: ['lantern-perch', 'ember-koi'], legend: 'The Lantern Saint',
+    favoured: ['lantern-perch', 'ember-koi', 'jade-darter'], legend: 'The Lantern Saint', legend2: 'The Dawn Lamplighter',
     mapX: 0.34, mapY: 0.44, accent: '#f2b544',
     blurb: 'The village jetty. Lantern light pulls perch in at dusk.',
   },
   {
     id: 'sunken-chapel', name: 'Sunken Chapel', depth: 9, bestTime: 0, biteSpeed: 0.9,
-    favoured: ['glass-eel', 'moon-carp'], legend: 'The Chapel Widow',
+    favoured: ['glass-eel', 'moon-carp', 'indigo-ling'], legend: 'The Chapel Widow', legend2: 'The Chapel Organist',
     mapX: 0.52, mapY: 0.66, accent: '#8ecae6',
     blurb: 'A drowned bell tower. Eels thread the broken arches.',
   },
   {
     id: 'mangrove-mouth', name: 'Mangrove Mouth', depth: 5, bestTime: 1, biteSpeed: 1.0,
-    favoured: ['mangrove-snapper', 'reed-pike'], legend: 'The Mangrove King',
+    favoured: ['mangrove-snapper', 'reed-pike', 'coral-goby'], legend: 'The Mangrove King', legend2: 'The Root Duchess',
     mapX: 0.68, mapY: 0.4, accent: '#e76f51',
     blurb: 'Roots and current. Snappers ambush anything that drifts.',
   },
   {
     id: 'moonpool', name: 'Moonpool', depth: 7, bestTime: 3, biteSpeed: 0.95,
-    favoured: ['moon-carp', 'pearl-trout'], legend: 'Sister Moon',
+    favoured: ['moon-carp', 'pearl-trout', 'obsidian-tench'], legend: 'Sister Moon', legend2: 'Brother Dawn',
     mapX: 0.82, mapY: 0.6, accent: '#cdb4db',
     blurb: 'Still black water that holds the moon. Carp rise at night.',
   },
   {
     id: 'deep-bell', name: 'The Deep Bell', depth: 16, bestTime: 2, biteSpeed: 0.8,
-    favoured: ['bell-catfish', 'glass-eel'], legend: 'The Bellmother',
+    favoured: ['bell-catfish', 'glass-eel', 'indigo-ling', 'obsidian-tench'], legend: 'The Bellmother', legend2: 'The Night Bellringer',
     mapX: 0.93, mapY: 0.36, accent: '#ffb703',
     blurb: 'Sixteen metres down something rings, slowly, at dusk.',
   },

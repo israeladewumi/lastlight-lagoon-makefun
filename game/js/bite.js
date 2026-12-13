@@ -1,13 +1,23 @@
 // bite.js - who is down there, the shadows that hint at it, the bite
 // telegraph, and the hook timing window. Reading beats mashing.
 
-import { FAMILIES, KINDS, LEGENDS, familyById } from './species.js';
+import { FAMILIES, KINDS, familyById } from './species.js';
+import { legendForCast } from './legends.js';
 import { SPOTS, TIMES, spotTimeWeight, biteSpeedFor } from './spots.js';
 import { BAITS, LURES } from './gear.js';
-import { baitMemoryMultiplier } from './economy.js';
+import { baitMemoryMultiplier } from './returners.js';
 import { say } from './state.js';
 import { sounds } from './audio.js';
 import { drawShadowFish, txtShadow } from './art.js';
+
+// Deep casts reach the old fish: Elder and Ancient grades wake up with
+// depth, while Fry stay in the warm shallows near the jetty.
+function gradeDepthWeight(grade, depthBonus) {
+  if (grade === 'ancient') return 0.35 + depthBonus * 2.2;
+  if (grade === 'elder') return 0.5 + depthBonus * 1.6;
+  if (grade === 'fry') return 1.25 - depthBonus * 0.55;
+  return 1;
+}
 
 function weightedPick(entries, random) {
   const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
@@ -43,16 +53,10 @@ export function pickBitingFish(state, random) {
     }
   }
 
-  // Legends: only at their spot, only at their time, better deep and late.
-  const legend = LEGENDS.find((l) => l.spot === state.spotIndex && l.time === time.id);
-  if (legend && rng() < 0.05 + depthBonus * 0.09) {
-    const kg = legend.kg[0] + rng() * (legend.kg[1] - legend.kg[0]);
-    return {
-      ...legend, kindId: null, legendId: legend.id, isLegend: true,
-      kg: Math.round(kg * 100) / 100, releases: 0,
-      hint: 'something enormous is moving below',
-    };
-  }
+  // Legends: two live at every spot, each only at its own time of day,
+  // and deeper casts tempt whichever legend is awake.
+  const legend = legendForCast(state.spotIndex, time.id, depthBonus, rng);
+  if (legend) return legend;
 
   const familyEntries = FAMILIES.map((family) => {
     let weight = spotTimeWeight(spot, time, family);
@@ -64,7 +68,7 @@ export function pickBitingFish(state, random) {
   const gradeEntries = KINDS.filter((k) => k.family === family.id)
     .map((kind) => ({
       value: kind,
-      weight: kind.rarity * (kind.grade === 'elder' ? 0.5 + depthBonus * 1.6 : 1),
+      weight: kind.rarity * gradeDepthWeight(kind.grade, depthBonus),
     }));
   const kind = weightedPick(gradeEntries, rng);
   const kg = kind.minKg + rng() * (kind.maxKg - kind.minKg);
@@ -157,9 +161,11 @@ export function drawShadowsAndHints(ctx, state, showHints) {
     // strip, and keep the whole label on screen horizontally.
     let labelY = y + 52;
     if (labelY > 598) labelY = Math.min(y - 46, 548);
+    if (shadow.labelY) labelY = shadow.labelY;
     ctx.font = '800 16px "Trebuchet MS", "Segoe UI", sans-serif';
     const halfWidth = ctx.measureText(label).width / 2;
-    const labelX = Math.max(halfWidth + 10, Math.min(1270 - halfWidth, x));
+    const labelX = Math.max(halfWidth + 10,
+      Math.min(1270 - halfWidth, shadow.labelX || x));
     txtShadow(ctx, label, labelX, labelY, 16, '#ffe9b8', 'center', 800);
   }
 }

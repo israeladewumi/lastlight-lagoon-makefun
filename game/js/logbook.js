@@ -2,10 +2,13 @@
 // what you caught, what you let go, and what the day was worth.
 
 import { panel, rr, txt, txtFit, txtShadow, drawFish } from './art.js';
-import { KINDS, LEGENDS } from './species.js';
+import { FAMILIES, LEGENDS } from './species.js';
+import { legendRoster } from './legends.js';
+import { catalogMatrix, medalWallRows, familiesLoggedCount } from './almanac.js';
 import { RODS, BAITS, LURES, nextGearGoal } from './gear.js';
-import { MEDAL_CATEGORIES, MEDAL_TIERS, medalsEarned, medalPoints, tiersEarnedIn, nextMedalHint } from './medals.js';
-import { valueBreakdown, formatCoins, returnerLine, returnerWorth } from './economy.js';
+import { medalsEarned, medalPoints, nextMedalHint } from './medals.js';
+import { valueBreakdown, formatCoins } from './economy.js';
+import { returnerLine } from './returners.js';
 import { SPOTS, TIMES } from './spots.js';
 import { ledgerTotal, modeOf } from './state.js';
 
@@ -16,12 +19,14 @@ export function recordCatchInLog(state, fish) {
     entry.bestKg = Math.max(entry.bestKg, fish.kg);
     state.legendLog[fish.legendId] = entry;
     state.stats.legendsCaught += 1;
+    state.stats.legendsDistinct = Object.keys(state.legendLog).length;
   } else if (fish.kindId) {
     const entry = state.log[fish.kindId] || { count: 0, bestKg: 0 };
     entry.count += 1;
     entry.bestKg = Math.max(entry.bestKg, fish.kg);
     state.log[fish.kindId] = entry;
     state.stats.kindsCaught = Object.keys(state.log).length;
+    state.stats.familiesCaught = familiesLoggedCount(state.log);
   }
   state.stats.biggestKg = Math.max(state.stats.biggestKg, fish.kg);
 }
@@ -62,22 +67,23 @@ export function drawCatchCard(ctx, state) {
   button(ctx, state, 652, 528, 272, 72, 'RELEASE +40%', 'returns at ' + grownKg + ' kg, remembers bait (R)', 'release', '#b85c1e');
 }
 
-function shopRows(ctx, state, title, items, owned, equipped, x, y, kind) {
-  txt(ctx, title, x, y, 17, '#ffd97a', 'left', 900);
-  y += 19;
+function shopRows(ctx, state, title, items, owned, equipped, x, y, kind, width) {
+  txt(ctx, title, x, y, 15.5, '#ffd97a', 'left', 900);
+  y += 16;
   items.forEach((item, index) => {
     const isOwned = owned[index];
     const isEquipped = equipped === index;
-    rr(ctx, x, y - 11, 432, 22, 7);
+    rr(ctx, x, y - 8, width, 16, 6);
     ctx.fillStyle = isEquipped ? 'rgba(255,183,3,0.30)' : 'rgba(255,255,255,0.07)';
     ctx.fill();
-    txt(ctx, (isEquipped ? 'EQUIPPED ' : isOwned ? 'owned ' : '') + item.name, x + 10, y + 1, 15.5, '#ffffff', 'left', 800);
-    txt(ctx, isOwned ? 'click to equip' : formatCoins(item.price), x + 422, y + 1, 15.5,
+    txtFit(ctx, (isEquipped ? 'EQUIPPED ' : isOwned ? 'owned ' : '') + item.name,
+      x + 9, y + 1, width - 118, 13.5, '#ffffff', 'left', 800, 11);
+    txt(ctx, isOwned ? 'click to equip' : formatCoins(item.price), x + width - 9, y + 1, 13.5,
       isOwned ? '#9fe8b1' : '#ffd97a', 'right', 900);
-    state.clickZones.push({ x, y: y - 11, w: 432, h: 22, action: 'buy:' + kind + ':' + index });
-    y += 24;
+    state.clickZones.push({ x, y: y - 8, w: width, h: 16, action: 'buy:' + kind + ':' + index });
+    y += 17.5;
   });
-  return y + 5;
+  return y + 4;
 }
 
 export function drawAlmanacShop(ctx, state) {
@@ -85,78 +91,84 @@ export function drawAlmanacShop(ctx, state) {
   ctx.fillRect(0, 0, 1280, 720);
   panel(ctx, 18, 84, 1244, 564, 'rgba(24,34,48,0.96)');
   const medals = medalsEarned(state.stats);
-  txt(ctx, 'ALMANAC: 24 KINDS + 6 LEGENDS', 42, 112, 25, '#ffd97a', 'left', 900);
-  txt(ctx, 'MEDALS ' + medals + '/96 (' + medalPoints(state.stats) + ' pts)', 760, 112, 22, '#ffffff', 'right', 900);
-  txt(ctx, 'coins ' + formatCoins(state.coins) + ' - click gear to buy/equip - S or ESC to fish', 1238, 112, 16, '#cfe8dd', 'right', 800);
-
-  // medal wall: 12 categories, 8 tier pips each
-  let mx = 42;
-  for (const category of MEDAL_CATEGORIES) {
-    const earned = tiersEarnedIn(category, state.stats);
-    txt(ctx, category.name.split(' ')[0].slice(0, 7), mx + 27, 140, 11, '#9fc6bb', 'center', 800);
-    for (let tier = 0; tier < 8; tier++) {
-      ctx.fillStyle = tier < earned ? '#ffb703' : 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.arc(mx + 4 + tier * 7, 158, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    mx += 61;
-  }
-  // Next-medal line sits on its own clear row above the shop column,
-  // clear of the medal category labels and dot rows on the left.
-  txtFit(ctx, 'Next medal: ' + nextMedalHint(state.stats), 1238, 144, 440, 14.5,
+  txt(ctx, 'ALMANAC: 60 KINDS + 12 LEGENDS', 42, 110, 25, '#ffd97a', 'left', 900);
+  txt(ctx, 'MEDALS ' + medals + '/240', 512, 110, 23, '#ffffff', 'left', 900);
+  txt(ctx, medalPoints(state.stats).toLocaleString('en-GB') + ' pts', 716, 110, 16, '#cfe8dd', 'left', 800);
+  txt(ctx, 'coins ' + formatCoins(state.coins) + ' - click gear to buy/equip', 1238, 110, 16, '#cfe8dd', 'right', 800);
+  txt(ctx, '12 families x 5 grades: Fry, Common, Gilded, Elder, Ancient', 42, 136, 15.5, '#ffe9b8', 'left', 800);
+  txtFit(ctx, 'Next medal: ' + nextMedalHint(state.stats), 1238, 136, 430, 14.5,
     '#ffe9b8', 'right', 700, 11.5);
 
-  // 24-kind grid: 6 across, 4 down
-  const gridX = 42;
-  const gridY = 176;
-  const cellW = 118;
-  const cellH = 84;
-  KINDS.forEach((kind, index) => {
-    const col = index % 6;
-    const row = Math.floor(index / 6);
-    const x = gridX + col * (cellW + 4);
+  // medal wall: 20 categories, 12 tier pips each, over the catalog
+  let mx = 42;
+  for (const row of medalWallRows(state.stats)) {
+    txt(ctx, row.category.name.split(' ')[0].slice(0, 6), mx + 18, 156, 10, '#9fc6bb', 'center', 800);
+    for (let tier = 0; tier < row.tiers; tier++) {
+      ctx.fillStyle = tier < row.earned ? '#ffb703' : 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.arc(mx + 2 + tier * 3.1, 170, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    mx += 38.5;
+  }
+
+  // 60-kind matrix: 12 family columns, 5 grade rows. Family names head
+  // each column, grade names head each row, so every cell reads as
+  // e.g. Ancient (row) x Bell Catfish (column) at a glance.
+  const gridX = 100;
+  const gridY = 222;
+  const cellW = 56;
+  const cellH = 46;
+  FAMILIES.forEach((family, col) => {
+    const x = gridX + col * (cellW + 3) + cellW / 2;
+    const words = family.name.split(' ');
+    txtFit(ctx, words[0], x, 190, cellW + 2, 11.5, '#ffffff', 'center', 900, 9);
+    txtFit(ctx, words.slice(1).join(' '), x, 205, cellW + 2, 11.5, '#ffffff', 'center', 900, 9);
+  });
+  catalogMatrix(state.log).forEach((rowData, row) => {
     const y = gridY + row * (cellH + 4);
-    const entry = state.log[kind.id];
-    rr(ctx, x, y, cellW, cellH, 10);
-    ctx.fillStyle = entry ? 'rgba(255,247,230,0.94)' : 'rgba(255,255,255,0.10)';
-    ctx.fill();
-    drawFish(ctx, kind, x + cellW / 2, y + 30, 84, 0, { t: state.t, phase: index, silhouette: !entry });
-    const shortName = kind.name.replace('Mangrove ', 'Mang. ');
-    // Auto-shrink so long names (Gilded Lantern Perch) stay inside the
-    // cell with padding instead of touching its borders.
-    txtFit(ctx, entry ? shortName : '???', x + cellW / 2, y + 58, cellW - 12, 13,
-      entry ? '#243447' : '#8fa8b8', 'center', 900, 9);
-    txtFit(ctx, entry ? 'x' + entry.count + ' best ' + entry.bestKg.toFixed(2) + ' kg' : kind.pricePerKg + 'c/kg',
-      x + cellW / 2, y + 74, cellW - 10, 12.5, entry ? '#5a6b7a' : '#8fa8b8', 'center', 700, 9.5);
+    txtFit(ctx, rowData.grade.id.toUpperCase(), 70, y + 16, 54, 12, '#ffd97a', 'center', 900, 9.5);
+    txt(ctx, rowData.grade.rarity + '%', 70, y + 33, 11, '#9fc6bb', 'center', 700);
+    rowData.cells.forEach((cell, col) => {
+      const x = gridX + col * (cellW + 3);
+      rr(ctx, x, y, cellW, cellH, 8);
+      ctx.fillStyle = cell.entry ? 'rgba(255,247,230,0.94)' : 'rgba(255,255,255,0.10)';
+      ctx.fill();
+      drawFish(ctx, cell.kind, x + cellW / 2, y + 17, 44, 0,
+        { t: state.t, phase: col + row * 3, silhouette: !cell.entry });
+      txtFit(ctx, cell.entry
+        ? 'x' + cell.entry.count + ' ' + cell.entry.bestKg.toFixed(1) + 'kg'
+        : formatCoins(cell.kind.pricePerKg) + '/kg',
+      x + cellW / 2, y + 38, cellW - 6, 11.5,
+      cell.entry ? '#243447' : '#8fa8b8', 'center', 800, 8.5);
+    });
   });
 
-  // legends row: silhouettes until caught, with where and when they live
-  const legendY = gridY + 4 * (cellH + 4) + 8;
-  LEGENDS.forEach((legend, index) => {
-    const x = gridX + index * (cellW + 4);
-    const entry = state.legendLog[legend.id];
-    rr(ctx, x, legendY, cellW, 96, 10);
-    ctx.fillStyle = entry ? 'rgba(255,224,150,0.96)' : 'rgba(20,28,44,0.9)';
+  // 12-legend roster: two rows of six, silhouettes until landed,
+  // each with the spot and time where it can be hunted.
+  txt(ctx, '12 LEGENDS: two per spot, one by day, one by night', 42, 488, 16, '#ffd97a', 'left', 900);
+  legendRoster(state.legendLog).forEach((rowData, index) => {
+    const legend = rowData.legend;
+    const x = 42 + (index % 6) * 128;
+    const y = 500 + Math.floor(index / 6) * 66;
+    rr(ctx, x, y, 124, 62, 10);
+    ctx.fillStyle = rowData.landed ? 'rgba(255,224,150,0.96)' : 'rgba(20,28,44,0.9)';
     ctx.fill();
     ctx.strokeStyle = '#ffb703';
     ctx.lineWidth = 2;
     ctx.stroke();
-    drawFish(ctx, legend, x + cellW / 2, legendY + 32, 92, 0, { t: state.t, silhouette: !entry });
-    txtFit(ctx, entry ? legend.name.replace('The ', '') : 'LEGEND ?', x + cellW / 2, legendY + 62,
-      cellW - 12, 13, entry ? '#5a3a00' : '#ffd97a', 'center', 900, 9.5);
+    drawFish(ctx, legend, x + 62, y + 19, 58, 0, { t: state.t, silhouette: !rowData.landed });
+    txtFit(ctx, rowData.landed ? legend.name.replace('The ', '') : 'LEGEND ?',
+      x + 62, y + 41, 114, 12.5, rowData.landed ? '#5a3a00' : '#ffd97a', 'center', 900, 9.5);
     txtFit(ctx, SPOTS[legend.spot].name.split(' ').pop() + ' - ' + legend.time.toUpperCase(),
-      x + cellW / 2, legendY + 80, cellW - 10, 12.5, entry ? '#7a5a1a' : '#cfe8dd', 'center', 800, 9.5);
+      x + 62, y + 55, 114, 11.5, rowData.landed ? '#7a5a1a' : '#cfe8dd', 'center', 800, 9);
   });
 
-  // shop column
-  let sy = 176;
-  sy = shopRows(ctx, state, 'RODS (5): cast + tension', RODS, state.ownedRods, state.rodIndex, 792, sy, 'rod');
-  sy = shopRows(ctx, state, 'BAITS (6): pull species', BAITS, state.ownedBaits, state.baitIndex, 792, sy, 'bait');
-  sy = shopRows(ctx, state, 'LURES (4): hook window', LURES, state.ownedLures, state.lureIndex, 792, sy, 'lure');
-  // Panel bottom is y=648; keep both lines fully inside it with padding.
-  txt(ctx, 'Released fish remember bait: same bait', 792, 612, 15, '#ffe9b8', 'left', 800);
-  txt(ctx, 'bites 80% faster, other bait 45% slower.', 792, 634, 15, '#ffe9b8', 'left', 800);
+  // shop column: all 8 rods, 10 baits and 6 lures, click to buy/equip
+  let sy = 158;
+  sy = shopRows(ctx, state, 'RODS (8): cast + tension', RODS, state.ownedRods, state.rodIndex, 824, sy, 'rod', 414);
+  sy = shopRows(ctx, state, 'BAITS (10): pull species', BAITS, state.ownedBaits, state.baitIndex, 824, sy, 'bait', 414);
+  shopRows(ctx, state, 'LURES (6): hook window', LURES, state.ownedLures, state.lureIndex, 824, sy, 'lure', 414);
 }
 
 export function drawDayLedger(ctx, state) {
@@ -165,19 +177,19 @@ export function drawDayLedger(ctx, state) {
   panel(ctx, 352, 84, 904, 564, 'rgba(28,38,52,0.96)');
   txt(ctx, 'DAY ' + state.day + ' LEDGER: WHAT THE DAY WAS WORTH', 804, 118, 27, '#ffd97a', 'center', 900);
   txt(ctx, modeOf(state).name + ' - caught ' + state.catchesToday + ' - released ' + state.releasedToday
-    + ' - medals ' + medalsEarned(state.stats) + '/96', 804, 148, 18, '#cfe8dd', 'center', 800);
+    + ' - medals ' + medalsEarned(state.stats) + '/240', 804, 148, 18, '#cfe8dd', 'center', 800);
 
-  txt(ctx, 'SOLD TODAY', 388, 184, 19, '#9fe8b1', 'left', 900);
-  let y = 214;
-  const shown = state.ledger.slice(-11);
+  txt(ctx, 'SOLD TODAY', 388, 180, 19, '#9fe8b1', 'left', 900);
+  let y = 206;
+  const shown = state.ledger.slice(-14);
   if (shown.length === 0) {
     txt(ctx, 'Nothing sold yet. The lagoon is patient.', 388, y, 17, '#ffffff', 'left', 700);
     y += 30;
   }
   for (const entry of shown) {
-    txt(ctx, entry.label, 388, y, 16.5, '#ffffff', 'left', 700);
-    txt(ctx, formatCoins(entry.coins), 828, y, 16.5, '#ffd97a', 'right', 900);
-    y += 29;
+    txtFit(ctx, entry.label, 388, y, 320, 15.5, '#ffffff', 'left', 700, 12);
+    txt(ctx, formatCoins(entry.coins), 828, y, 15.5, '#ffd97a', 'right', 900);
+    y += 25;
   }
   ctx.strokeStyle = 'rgba(255,214,140,0.6)';
   ctx.lineWidth = 2;
@@ -201,22 +213,22 @@ export function drawDayLedger(ctx, state) {
     const words = returnerLine(returner).split(', ');
     txt(ctx, words[0] + ', ' + (words[1] || ''), 862, ry, 16.5, '#ffffff', 'left', 900);
     txt(ctx, (words[2] || '') + ', ' + (words[3] || ''), 862, ry + 24, 15.5, '#ffd97a', 'left', 800);
-    txt(ctx, 'remembers: ' + returner.rememberedBait + ' bait - worth ' + formatCoins(returnerWorth(returner)),
+    txt(ctx, 'remembers: ' + returner.rememberedBait + ' bait - home: ' + SPOTS[returner.homeSpot].name,
       862, ry + 47, 14.5, '#cfe8dd', 'left', 700);
     ry += 76;
   }
   txt(ctx, nextGearGoal(state), 862, 596, 16, '#9fe8b1', 'left', 900);
-  txt(ctx, 'ENTER: next day - D or ESC: back to fishing', 804, 626, 16, '#9fc6bb', 'center', 800);
+  txt(ctx, 'ENTER: next day - D or ESC: back to fishing', 1020, 630, 15, '#9fc6bb', 'center', 800);
   txtShadow(ctx, 'dawn on the jetty', 168, 452, 17, '#ffffff', 'center', 800);
 }
 
-// The lagoon map: six spots, their depths, best times and legends.
+// The lagoon map: six spots, their depths, best times and both legends.
 // Click a spot to travel there. Returners are marked where they live.
 export function drawSpotMap(ctx, state) {
   ctx.fillStyle = 'rgba(10,20,30,0.5)';
   ctx.fillRect(0, 0, 1280, 720);
   panel(ctx, 90, 84, 1100, 564, 'rgba(24,44,56,0.97)');
-  txt(ctx, 'THE LAGOON: 6 SPOTS, 4 TIMES, 6 LEGENDS', 640, 120, 28, '#ffd97a', 'center', 900);
+  txt(ctx, 'THE LAGOON: 6 SPOTS, 4 TIMES, 12 LEGENDS', 640, 120, 28, '#ffd97a', 'center', 900);
   txt(ctx, 'click a spot to fish there - G or ESC to return', 640, 150, 17, '#cfe8dd', 'center', 800);
 
   // the lagoon itself, a paper-cut blob of water
@@ -248,8 +260,8 @@ export function drawSpotMap(ctx, state) {
     const x = 190 + spot.mapX * 900;
     const y = 210 + spot.mapY * 380;
     const isCurrent = index === state.spotIndex;
-    const legend = LEGENDS[index];
-    const legendCaught = Boolean(state.legendLog[legend.id]);
+    const spotLegends = LEGENDS.filter((candidate) => candidate.spot === index);
+    const legendCaught = spotLegends.some((candidate) => state.legendLog[candidate.id]);
     ctx.fillStyle = isCurrent ? '#ffb703' : spot.accent;
     ctx.beginPath();
     ctx.arc(x, y, isCurrent ? 21 : 16, 0, Math.PI * 2);
@@ -258,17 +270,21 @@ export function drawSpotMap(ctx, state) {
     ctx.lineWidth = 3;
     ctx.stroke();
     txt(ctx, String(index + 1), x, y + 1, 18, '#243447', 'center', 900);
-    const labelY = y < 400 ? y - 58 : y + 62;
-    rr(ctx, x - 104, labelY - 30, 208, 60, 10);
+    const labelY = y < 400 ? y - 66 : y + 70;
+    rr(ctx, x - 104, labelY - 38, 208, 76, 10);
     ctx.fillStyle = 'rgba(20,28,42,0.92)';
     ctx.fill();
     ctx.strokeStyle = isCurrent ? '#ffb703' : 'rgba(255,214,140,0.4)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    txt(ctx, spot.name, x, labelY - 14, 16.5, '#ffffff', 'center', 900);
-    txt(ctx, spot.depth + ' m deep - best ' + TIMES[spot.bestTime].name, x, labelY + 7, 13.5, '#cfe8dd', 'center', 800);
-    txt(ctx, (legendCaught ? 'landed: ' : 'legend: ') + spot.legend, x, labelY + 24, 12.5,
-      legendCaught ? '#9fe8b1' : '#ffd97a', 'center', 800);
+    txt(ctx, spot.name, x, labelY - 24, 16.5, '#ffffff', 'center', 900);
+    txt(ctx, spot.depth + ' m deep - best ' + TIMES[spot.bestTime].name, x, labelY - 4, 13.5, '#cfe8dd', 'center', 800);
+    spotLegends.forEach((legend, legendIndex) => {
+      const landed = Boolean(state.legendLog[legend.id]);
+      txtFit(ctx, (landed ? 'landed: ' : '') + legend.name + ' ' + legend.time.toUpperCase(),
+        x, labelY + 13 + legendIndex * 16, 198, 12,
+        landed ? '#9fe8b1' : '#ffd97a', 'center', 800, 9.5);
+    });
     state.clickZones.push({ x: x - 104, y: Math.min(y - 24, labelY - 30), w: 208, h: 110, action: 'spot:' + index });
   });
 

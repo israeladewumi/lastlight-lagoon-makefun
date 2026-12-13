@@ -7,13 +7,16 @@ export const MODES = [
 ];
 
 export const RULE_TEXT = 'RELEASE IT AND IT COMES BACK BIGGER: EVERY FISH YOU LET GO GROWS +40% AND REMEMBERS YOUR BAIT';
-export const TITLE_TEXT = 'LASTLIGHT LAGOON: 24 FISH KINDS, 6 LEGENDS, 96 MEDALS, 1 RULE';
+export const TITLE_TEXT = 'LASTLIGHT LAGOON: 60 FISH KINDS, 12 LEGENDS, 240 MEDALS, 1 RULE';
 
 export function freshStats() {
   return {
     totalCatches: 0, totalReleased: 0, returnersLanded: 0, coinsEarned: 0,
-    perfectHooks: 0, legendsCaught: 0, kindsCaught: 0, biggestKg: 0,
-    bestStreak: 0, spotsFished: 1, spotDays: 1, gearBought: 0, daysFished: 1,
+    perfectHooks: 0, perfectStreak: 0, bestPerfectStreak: 0,
+    legendsCaught: 0, legendsDistinct: 0, kindsCaught: 0, familiesCaught: 0,
+    biggestKg: 0, returnerDepth: 0, biggestReturnerKg: 0,
+    bestStreak: 0, nightCatches: 0, dawnCatches: 0, deepCasts: 0,
+    spotsFished: 1, spotDays: 1, gearBought: 0, daysFished: 1,
   };
 }
 
@@ -26,7 +29,7 @@ export function createState() {
     timeIndex: 2, // start at dusk, the best light
     spotIndex: 1, // Lantern Jetty
     spotsVisited: [1],
-    coins: 350,
+    coins: 3500,
     catchesToday: 0,
     releasedToday: 0,
     coinsToday: 0,
@@ -35,9 +38,9 @@ export function createState() {
     clockMinutes: 18 * 60 + 25,
     wind: 1.8,
     rodIndex: 0, baitIndex: 0, lureIndex: 0,
-    ownedRods: [true, false, false, false, false],
-    ownedBaits: [true, false, false, false, false, false],
-    ownedLures: [true, false, false, false],
+    ownedRods: [true, false, false, false, false, false, false, false],
+    ownedBaits: [true, false, false, false, false, false, false, false, false, false],
+    ownedLures: [true, false, false, false, false, false],
     log: {}, // kindId -> { count, bestKg }
     legendLog: {}, // legendId -> { count, bestKg }
     returners: [],

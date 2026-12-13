@@ -1,13 +1,15 @@
 // main.js - boot, the game loop, scene rendering and player actions.
-// LASTLIGHT LAGOON: 24 fish kinds, 6 legends, 96 medals, 1 rule.
+// LASTLIGHT LAGOON: 60 fish kinds, 12 legends, 240 medals, 1 rule.
 
 import { createState, say, recordLedger, MODES, modeOf } from './state.js';
 import { SPOTS, TIMES } from './spots.js';
 import { RODS, BAITS, LURES, buyGear } from './gear.js';
-import { valueBreakdown, makeReturner, formatCoins } from './economy.js';
+import { valueBreakdown, formatCoins } from './economy.js';
+import { makeReturner } from './returners.js';
+import { legendNamesAtSpot } from './legends.js';
 import { medalsEarned } from './medals.js';
 import { drawBackdrop, drawJettyAndFisher, drawFish, drawBobber, updateAndDrawSplash, spawnSplash, txtShadow } from './art.js';
-import { drawTopBar, drawRuleBanner, drawGearPanel, drawControlsHint, drawMessage, drawPowerMeter, drawFightPanel, drawScoreStrip, drawMedalToast } from './hud.js';
+import { drawTopBar, drawRuleBanner, drawGearPanel, drawControlsHint, drawMessage, drawPowerMeter, drawFightPanel, drawScoreStrip, drawMedalToast, drawExplainerPanels } from './hud.js';
 import { beginCharge, updateCharge, releaseCast, updateCastFlight, resetToAim, drawAimArc } from './cast.js';
 import { pickBitingFish, secondsUntilBite, spawnShadows, updateWaiting, updateBite, hookAttempt, drawShadowsAndHints, drawBiteTelegraph } from './bite.js';
 import { startFight, updateFight, fishScreenX, fishScreenY, fishLeapAngle } from './fight.js';
@@ -29,7 +31,7 @@ function checkMedals() {
   const now = medalsEarned(state.stats);
   if (now > medalsBefore) {
     sounds.medal();
-    say(state, 'MEDAL EARNED! ' + now + '/96. ' + (96 - now) + ' to go.');
+    say(state, 'MEDAL EARNED! ' + now + '/240. ' + (240 - now) + ' to go.');
   }
   medalsBefore = now;
 }
@@ -45,7 +47,7 @@ function setSpot(index) {
     state.stats.spotDays += 1;
   }
   const spot = SPOTS[index];
-  say(state, spot.name + ': ' + spot.blurb + ' Legend: ' + spot.legend + ' at ' + TIMES[spot.bestTime].name + '.');
+  say(state, spot.name + ': ' + spot.blurb + ' Legends: ' + legendNamesAtSpot(index) + '.');
   checkMedals();
 }
 
@@ -67,6 +69,7 @@ function advanceTime() {
 
 function throwCast() {
   if (!releaseCast(state)) return;
+  if (state.bobber.dist >= 30) state.stats.deepCasts += 1;
   state.hooked = pickBitingFish(state);
   spawnShadows(state, state.hooked);
   state.waitTimer = secondsUntilBite(state, state.hooked);
@@ -76,7 +79,13 @@ function throwCast() {
 function hookNow() {
   const quality = hookAttempt(state);
   if (!quality || !state.hooked) return;
-  if (quality === 'perfect') state.stats.perfectHooks += 1;
+  if (quality === 'perfect') {
+    state.stats.perfectHooks += 1;
+    state.stats.perfectStreak += 1;
+    state.stats.bestPerfectStreak = Math.max(state.stats.bestPerfectStreak, state.stats.perfectStreak);
+  } else {
+    state.stats.perfectStreak = 0;
+  }
   startFight(state, state.hooked, quality);
   checkMedals();
 }
@@ -89,6 +98,8 @@ function landFish() {
   state.streak += 1;
   state.stats.totalCatches += 1;
   state.stats.bestStreak = Math.max(state.stats.bestStreak, state.streak);
+  if (TIMES[state.timeIndex].id === 'night') state.stats.nightCatches += 1;
+  if (TIMES[state.timeIndex].id === 'dawn') state.stats.dawnCatches += 1;
   recordCatchInLog(state, fish);
   spawnSplash(state, 430, 500, 46, 1.2);
   sounds.landed();
@@ -125,6 +136,8 @@ function keepFish() {
   if (fish.returnerName) {
     state.returners = state.returners.filter((r) => r.name !== fish.returnerName);
     state.stats.returnersLanded += 1;
+    state.stats.returnerDepth = Math.max(state.stats.returnerDepth, fish.releases || 0);
+    state.stats.biggestReturnerKg = Math.max(state.stats.biggestReturnerKg, fish.kg);
   }
   state.catchCard = null;
   sounds.coins();
@@ -145,6 +158,8 @@ function releaseFish() {
   state.returners.push(returner);
   state.releasedToday += 1;
   state.stats.totalReleased += 1;
+  state.stats.returnerDepth = Math.max(state.stats.returnerDepth, returner.releases);
+  state.stats.biggestReturnerKg = Math.max(state.stats.biggestReturnerKg, returner.kg);
   state.catchCard = null;
   sounds.release();
   spawnSplash(state, 520, 512, 34, 0.9);
@@ -261,7 +276,7 @@ function key(name, down) {
     state.dayTimer = modeOf(state).daySeconds;
     const spot = SPOTS[state.spotIndex];
     say(state, modeOf(state).name + ': ' + modeOf(state).note
-      + (modeOf(state).id === 'legend-hunt' ? ' Target: ' + spot.legend + ' at ' + TIMES[spot.bestTime].name + '.' : ''));
+      + (modeOf(state).id === 'legend-hunt' ? ' Targets: ' + legendNamesAtSpot(state.spotIndex) + '.' : ''));
   }
 }
 
@@ -369,6 +384,7 @@ function render(dt) {
 
   if (state.screen === 'lagoon') {
     drawGearPanel(ctx, state);
+    drawExplainerPanels(ctx, state);
     drawControlsHint(ctx, state);
     drawMessage(ctx, state);
     drawPowerMeter(ctx, state);

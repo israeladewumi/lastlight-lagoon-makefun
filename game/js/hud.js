@@ -21,16 +21,16 @@ export function drawTopBar(ctx, state) {
   const time = TIMES[state.timeIndex];
   panel(ctx, 14, 12, 1252, 64, 'rgba(20,28,42,0.90)');
   txt(ctx, 'LASTLIGHT LAGOON', 34, 34, 25, '#ffd97a', 'left', 900);
-  txt(ctx, '24 kinds - 6 legends - 96 medals - 1 rule', 34, 59, 15, '#cfe8dd', 'left', 700);
-  txt(ctx, spot.name.toUpperCase() + ' - ' + time.name, 430, 34, 24, '#ffffff', 'left', 900);
+  txt(ctx, '60 kinds - 12 legends - 240 medals - 1 rule', 34, 59, 15, '#cfe8dd', 'left', 700);
+  txt(ctx, spot.name.toUpperCase() + ' - ' + time.name, 372, 34, 24, '#ffffff', 'left', 900);
   const clock = String(Math.floor(state.clockMinutes / 60) % 24).padStart(2, '0')
     + ':' + String(state.clockMinutes % 60).padStart(2, '0');
-  txt(ctx, 'Day ' + state.day + '  ' + clock + '  ' + modeOf(state).name, 430, 59, 16, '#cfe8dd', 'left', 700);
+  txt(ctx, 'Day ' + state.day + '  ' + clock + '  ' + modeOf(state).name, 372, 59, 16, '#cfe8dd', 'left', 700);
   const medals = medalsEarned(state.stats);
-  txt(ctx, 'CAUGHT ' + state.catchesToday, 790, 34, 23, '#ffffff', 'left', 900);
-  txt(ctx, 'streak x' + state.streak + '  released ' + state.releasedToday, 790, 59, 15, '#cfe8dd', 'left', 700);
-  txt(ctx, formatCoins(state.coins), 985, 34, 25, '#ffd97a', 'left', 900);
-  txt(ctx, 'MEDALS ' + medals + '/96', 985, 59, 16, '#ffffff', 'left', 800);
+  txt(ctx, 'CAUGHT ' + state.catchesToday, 692, 34, 23, '#ffffff', 'left', 900);
+  txt(ctx, 'streak x' + state.streak + '  released ' + state.releasedToday, 692, 59, 15, '#cfe8dd', 'left', 700);
+  txt(ctx, formatCoins(state.coins), 862, 34, 25, '#ffd97a', 'left', 900);
+  txt(ctx, 'MEDALS ' + medals + '/240', 862, 59, 16, '#ffffff', 'left', 800);
   txt(ctx, 'SCORE ' + scoreTotal(state, medalPoints(state.stats)).toLocaleString('en-GB'), 1250, 34, 20, '#ffffff', 'right', 900);
   txt(ctx, state.muted ? 'muted (M)' : 'sound on (M)', 1250, 59, 14, '#cfe8dd', 'right', 700);
 }
@@ -135,8 +135,30 @@ export function drawFightPanel(ctx, state) {
 }
 
 export function drawScoreStrip(ctx, text) {
-  panel(ctx, 462, 612, 640, 52, 'rgba(20,28,42,0.92)');
-  txt(ctx, text, 782, 638, 19, '#ffd97a', 'center', 900);
+  panel(ctx, 458, 612, 800, 52, 'rgba(20,28,42,0.92)');
+  txtFit(ctx, text, 858, 638, 768, 19, '#ffd97a', 'center', 900, 14);
+}
+
+// Explainer panels down the left edge during the fight and the bite:
+// the one rule and the risk math, readable in a single glance.
+export function drawExplainerPanels(ctx, state) {
+  if (state.phase !== 'fight' && state.phase !== 'bite') return;
+  panel(ctx, 14, 296, 300, 118, 'rgba(20,28,42,0.88)');
+  txt(ctx, 'ONE RULE', 30, 320, 17, '#ffd97a', 'left', 900);
+  txt(ctx, 'Release it: +40% size and value,', 30, 346, 15.5, '#ffffff', 'left', 700);
+  txt(ctx, 'and it remembers your bait.', 30, 368, 15.5, '#ffffff', 'left', 700);
+  txt(ctx, 'Released x3 = a 2.74x fish.', 30, 392, 15.5, '#9fe8b1', 'left', 800);
+  panel(ctx, 14, 424, 300, 118, 'rgba(20,28,42,0.88)');
+  txt(ctx, state.phase === 'fight' ? 'RISK PAYS' : 'READ THE SHADOW', 30, 448, 17, '#ffd97a', 'left', 900);
+  if (state.phase === 'fight') {
+    txt(ctx, 'Keep = coins now. Release = a', 30, 474, 15.5, '#ffffff', 'left', 700);
+    txt(ctx, 'bigger payday, +3,000c per', 30, 496, 15.5, '#ffffff', 'left', 700);
+    txt(ctx, 'release when it is re-landed.', 30, 520, 15.5, '#ffffff', 'left', 700);
+  } else {
+    txt(ctx, 'Big and slow = heavy. Fast dart', 30, 474, 15.5, '#ffffff', 'left', 700);
+    txt(ctx, '= snapper. Ribbon = eel. The', 30, 496, 15.5, '#ffffff', 'left', 700);
+    txt(ctx, 'shadow tells you what bites.', 30, 520, 15.5, '#ffffff', 'left', 700);
+  }
 }
 
 export function drawMedalToast(ctx, state) {
