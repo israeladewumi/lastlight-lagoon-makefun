@@ -1,0 +1,40 @@
+/* style.css - page frame for the lagoon canvas. The game draws itself. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #2d2140 0%, #14555a 78%, #0d3b4c 100%);
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage {
+  width: min(1280px, 100vw);
+  padding: 10px;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  background: #14555a;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.caption {
+  color: #ffe9b8;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 10px 6px 2px;
+}
