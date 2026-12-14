@@ -7,7 +7,7 @@ import { BAITS, LURES } from './gear.js';
 import { baitMemoryMultiplier } from './economy.js';
 import { say } from './state.js';
 import { sounds } from './audio.js';
-import { drawShadowFish, txtShadow } from './art.js';
+import { drawShadowFish, txtShadow, rr, txt } from './art.js';
 
 function weightedPick(entries, random) {
   const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
@@ -155,12 +155,19 @@ export function drawShadowsAndHints(ctx, state, showHints) {
     // the water, so a low shadow's label would be hidden behind it.
     // Flip those labels above their shadow and clamp them clear of the
     // strip, and keep the whole label on screen horizontally.
-    let labelY = y + 52;
+    let labelY = y + 52 + (shadow.labelDy || 0);
     if (labelY > 598) labelY = Math.min(y - 46, 548);
-    ctx.font = '800 16px "Trebuchet MS", "Segoe UI", sans-serif';
-    const halfWidth = ctx.measureText(label).width / 2;
-    const labelX = Math.max(halfWidth + 10, Math.min(1270 - halfWidth, x));
-    txtShadow(ctx, label, labelX, labelY, 16, '#ffe9b8', 'center', 800);
+    ctx.font = '800 17px "Trebuchet MS", "Segoe UI", sans-serif';
+    const halfWidth = ctx.measureText(label).width / 2 + 12;
+    const labelX = Math.max(halfWidth + 10,
+      Math.min(1270 - halfWidth, x + (shadow.labelDx || 0)));
+    rr(ctx, labelX - halfWidth, labelY - 14, halfWidth * 2, 28, 14);
+    ctx.fillStyle = 'rgba(16,30,44,0.88)';
+    ctx.fill();
+    ctx.strokeStyle = shadow.isBiter ? '#ffb703' : 'rgba(255,233,184,0.45)';
+    ctx.lineWidth = shadow.isBiter ? 2.4 : 1.4;
+    ctx.stroke();
+    txt(ctx, label, labelX, labelY, 17, shadow.isBiter ? '#ffd97a' : '#ffe9b8', 'center', 800);
   }
 }
 
@@ -183,8 +190,8 @@ export function drawBiteTelegraph(ctx, state) {
   // hook window bar draining above the bobber
   const frac = Math.max(0, 1 - state.biteTimer / state.biteWindow);
   ctx.fillStyle = 'rgba(20,28,42,0.85)';
-  ctx.fillRect(bob.x - 70, bob.y - 128, 140, 16);
+  ctx.fillRect(bob.x - 85, bob.y - 130, 170, 18);
   ctx.fillStyle = frac > 0.62 ? '#9fe8b1' : frac > 0.25 ? '#ffb703' : '#e63946';
-  ctx.fillRect(bob.x - 67, bob.y - 125, 134 * frac, 10);
-  txtShadow(ctx, 'HOOK NOW', bob.x, bob.y - 146, 19, '#ffffff', 'center', 900);
+  ctx.fillRect(bob.x - 82, bob.y - 127, 164 * frac, 12);
+  txtShadow(ctx, 'HOOK NOW - PERFECT x1.5', bob.x, bob.y - 150, 21, '#ffffff', 'center', 900);
 }

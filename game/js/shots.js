@@ -87,7 +87,8 @@ function stageOneCover(state) {
   };
   state.bobber = { x: 574, y: 470, dist: 24 };
   state.message = 'THE BELLMOTHER SURGES: GIVE LINE, THEN REEL!';
-  state.scoreStrip = 'IF LANDED: 18.40 kg x 900c = 16,560c, PERFECT hook x1.5 = 24,840c';
+  state.scoreStrip = 'KEEP: 18.40 kg x 900c = 16,560c, PERFECT x1.5 = 24,840c'
+    + ' | RELEASE: returns 25.76 kg (+40%), remembers King Shrimp';
   spawnSplash(state, 574, 500, 90, 1.5);
   spawnSplash(state, 500, 512, 40, 1.0);
 }
@@ -113,13 +114,13 @@ function stageTwoBiteReading(state) {
   state.biteTimer = 0.16;
   state.biteWindow = 0.85 * 1.25; // Bell Lure hook window
   state.shadows = [
-    { angle: 0.4, radius: 96, speed: 0.42, length: 210, isBiter: true, phase: 1, label: 'big + slow = Moon Carp?' },
-    { angle: 2.9, radius: 180, speed: -0.8, length: 120, isBiter: false, phase: 2, label: 'fast dart = snapper' },
-    { angle: 4.4, radius: 200, speed: 0.5, length: 150, isBiter: false, phase: 3, label: 'ribbon = glass eel' },
-    { angle: -0.9, radius: 170, speed: -0.45, length: 96, isBiter: false, phase: 4, label: 'small flicker = perch' },
+    { angle: 0.4, radius: 96, speed: 0.42, length: 210, isBiter: true, phase: 1, label: 'big + slow = Moon Carp?', labelDx: 86, labelDy: 18 },
+    { angle: 2.9, radius: 180, speed: -0.8, length: 120, isBiter: false, phase: 2, label: 'fast dart = snapper', labelDx: -30, labelDy: -6 },
+    { angle: 4.4, radius: 200, speed: 0.5, length: 150, isBiter: false, phase: 3, label: 'ribbon = glass eel', labelDx: -16, labelDy: 10 },
+    { angle: -0.9, radius: 170, speed: -0.45, length: 96, isBiter: false, phase: 4, label: 'small flicker = perch', labelDx: 44, labelDy: 22 },
   ];
   state.message = 'MOONPOOL NIGHT: carp bite 2.1x on Moon Rice';
-  state.scoreStrip = 'cast 30 m into 7 m of water - wind -2.4 km/h in your face';
+  state.scoreStrip = '30 m cast into 7 m water - wind in your face - fast hook = PERFECT x1.5';
 }
 
 function stageThreeAlmanacShop(state) {

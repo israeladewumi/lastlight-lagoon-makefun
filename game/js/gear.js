@@ -55,11 +55,19 @@ export function buyGear(state, kind, index) {
 }
 
 export function nextGearGoal(state) {
-  for (let i = 0; i < RODS.length; i++) {
-    if (!state.ownedRods[i]) return 'Next goal: ' + RODS[i].name + ' at ' + RODS[i].price.toLocaleString('en-GB') + 'c';
+  const lists = [
+    { items: RODS, owned: state.ownedRods },
+    { items: LURES, owned: state.ownedLures },
+    { items: BAITS, owned: state.ownedBaits },
+  ];
+  for (const { items, owned } of lists) {
+    for (let i = 0; i < items.length; i++) {
+      if (owned[i]) continue;
+      const price = items[i].price.toLocaleString('en-GB') + 'c';
+      return state.coins >= items[i].price
+        ? 'Ready to buy: ' + items[i].name + ' for ' + price
+        : 'Save for: ' + items[i].name + ' at ' + price;
+    }
   }
-  for (let i = 0; i < LURES.length; i++) {
-    if (!state.ownedLures[i]) return 'Next goal: ' + LURES[i].name + ' at ' + LURES[i].price.toLocaleString('en-GB') + 'c';
-  }
-  return 'Next goal: land all 6 legends';
+  return 'All gear owned: land all 6 legends';
 }

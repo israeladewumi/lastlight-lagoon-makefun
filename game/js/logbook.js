@@ -8,6 +8,7 @@ import { MEDAL_CATEGORIES, MEDAL_TIERS, medalsEarned, medalPoints, tiersEarnedIn
 import { valueBreakdown, formatCoins, returnerLine, returnerWorth } from './economy.js';
 import { SPOTS, TIMES } from './spots.js';
 import { ledgerTotal, modeOf } from './state.js';
+import { almanacProgress, legendProgress, progressionLine, scoreBreakdownLine, swimmingLine, nextGoals } from './progression.js';
 
 export function recordCatchInLog(state, fish) {
   if (fish.isLegend && fish.legendId) {
@@ -72,8 +73,8 @@ function shopRows(ctx, state, title, items, owned, equipped, x, y, kind) {
     ctx.fillStyle = isEquipped ? 'rgba(255,183,3,0.30)' : 'rgba(255,255,255,0.07)';
     ctx.fill();
     txt(ctx, (isEquipped ? 'EQUIPPED ' : isOwned ? 'owned ' : '') + item.name, x + 10, y + 1, 15.5, '#ffffff', 'left', 800);
-    txt(ctx, isOwned ? 'click to equip' : formatCoins(item.price), x + 422, y + 1, 15.5,
-      isOwned ? '#9fe8b1' : '#ffd97a', 'right', 900);
+    txtFit(ctx, isOwned ? item.note : formatCoins(item.price), x + 422, y + 1, 238, 13.5,
+      isOwned ? '#9fe8b1' : '#ffd97a', 'right', 800, 10.5);
     state.clickZones.push({ x, y: y - 11, w: 432, h: 22, action: 'buy:' + kind + ':' + index });
     y += 24;
   });
@@ -85,27 +86,29 @@ export function drawAlmanacShop(ctx, state) {
   ctx.fillRect(0, 0, 1280, 720);
   panel(ctx, 18, 84, 1244, 564, 'rgba(24,34,48,0.96)');
   const medals = medalsEarned(state.stats);
-  txt(ctx, 'ALMANAC: 24 KINDS + 6 LEGENDS', 42, 112, 25, '#ffd97a', 'left', 900);
-  txt(ctx, 'MEDALS ' + medals + '/96 (' + medalPoints(state.stats) + ' pts)', 760, 112, 22, '#ffffff', 'right', 900);
-  txt(ctx, 'coins ' + formatCoins(state.coins) + ' - click gear to buy/equip - S or ESC to fish', 1238, 112, 16, '#cfe8dd', 'right', 800);
+  const kinds = almanacProgress(state);
+  const legends = legendProgress(state);
+  txt(ctx, 'ALMANAC ' + kinds.caught + '/24 KINDS + LEGENDS ' + legends.caught + '/6',
+    42, 112, 24, '#ffd97a', 'left', 900);
+  txt(ctx, 'MEDALS ' + medals + '/96 (' + medalPoints(state.stats).toLocaleString('en-GB') + ' pts)',
+    792, 112, 20, '#ffffff', 'left', 900);
+  txt(ctx, formatCoins(state.coins) + ' - S/ESC to fish', 1238, 112, 17, '#cfe8dd', 'right', 800);
 
-  // medal wall: 12 categories, 8 tier pips each
-  let mx = 42;
-  for (const category of MEDAL_CATEGORIES) {
+  // medal wall: 12 categories as readable chips, 6 per row,
+  // each naming the category and its earned tiers out of 8.
+  MEDAL_CATEGORIES.forEach((category, index) => {
     const earned = tiersEarnedIn(category, state.stats);
-    txt(ctx, category.name.split(' ')[0].slice(0, 7), mx + 27, 140, 11, '#9fc6bb', 'center', 800);
-    for (let tier = 0; tier < 8; tier++) {
-      ctx.fillStyle = tier < earned ? '#ffb703' : 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.arc(mx + 4 + tier * 7, 158, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    mx += 61;
-  }
-  // Next-medal line sits on its own clear row above the shop column,
-  // clear of the medal category labels and dot rows on the left.
-  txtFit(ctx, 'Next medal: ' + nextMedalHint(state.stats), 1238, 144, 440, 14.5,
-    '#ffe9b8', 'right', 700, 11.5);
+    const cx = 42 + (index % 6) * 122;
+    const cy = 126 + Math.floor(index / 6) * 24;
+    rr(ctx, cx, cy, 118, 20, 7);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    txtFit(ctx, category.name, cx + 7, cy + 10, 82, 12.5, '#cfe8dd', 'left', 800, 9.5);
+    txt(ctx, earned + '/8', cx + 111, cy + 10, 13, '#ffb703', 'right', 900);
+  });
+  txtFit(ctx, 'Next medal: ' + nextMedalHint(state.stats), 1238, 144, 440, 15,
+    '#ffe9b8', 'right', 800, 11.5);
+  txt(ctx, 'click gear to buy / equip', 1238, 166, 14, '#9fc6bb', 'right', 700);
 
   // 24-kind grid: 6 across, 4 down
   const gridX = 42;
@@ -125,7 +128,7 @@ export function drawAlmanacShop(ctx, state) {
     const shortName = kind.name.replace('Mangrove ', 'Mang. ');
     // Auto-shrink so long names (Gilded Lantern Perch) stay inside the
     // cell with padding instead of touching its borders.
-    txtFit(ctx, entry ? shortName : '???', x + cellW / 2, y + 58, cellW - 12, 13,
+    txtFit(ctx, entry ? shortName : '???', x + cellW / 2, y + 58, cellW - 12, 13.5,
       entry ? '#243447' : '#8fa8b8', 'center', 900, 9);
     txtFit(ctx, entry ? 'x' + entry.count + ' best ' + entry.bestKg.toFixed(2) + ' kg' : kind.pricePerKg + 'c/kg',
       x + cellW / 2, y + 74, cellW - 10, 12.5, entry ? '#5a6b7a' : '#8fa8b8', 'center', 700, 9.5);
@@ -144,7 +147,7 @@ export function drawAlmanacShop(ctx, state) {
     ctx.stroke();
     drawFish(ctx, legend, x + cellW / 2, legendY + 32, 92, 0, { t: state.t, silhouette: !entry });
     txtFit(ctx, entry ? legend.name.replace('The ', '') : 'LEGEND ?', x + cellW / 2, legendY + 62,
-      cellW - 12, 13, entry ? '#5a3a00' : '#ffd97a', 'center', 900, 9.5);
+      cellW - 12, 14, entry ? '#5a3a00' : '#ffd97a', 'center', 900, 9.5);
     txtFit(ctx, SPOTS[legend.spot].name.split(' ').pop() + ' - ' + legend.time.toUpperCase(),
       x + cellW / 2, legendY + 80, cellW - 10, 12.5, entry ? '#7a5a1a' : '#cfe8dd', 'center', 800, 9.5);
   });
@@ -184,8 +187,10 @@ export function drawDayLedger(ctx, state) {
   ctx.beginPath(); ctx.moveTo(388, y + 2); ctx.lineTo(828, y + 2); ctx.stroke();
   txt(ctx, 'DAY TOTAL', 388, y + 30, 21, '#ffffff', 'left', 900);
   txt(ctx, formatCoins(ledgerTotal(state)), 828, y + 30, 24, '#ffd97a', 'right', 900);
-  txt(ctx, 'purse now ' + formatCoins(state.coins) + ' - score '
-    + (state.coins + medalPoints(state.stats)).toLocaleString('en-GB'), 388, y + 62, 16, '#cfe8dd', 'left', 800);
+  txt(ctx, scoreBreakdownLine(state), 388, y + 62, 16.5, '#ffe9b8', 'left', 900);
+  txt(ctx, progressionLine(state), 388, y + 90, 16, '#9fe8b1', 'left', 900);
+  txt(ctx, 'KEEP pays now. RELEASE pays +40% later,', 388, y + 122, 15.5, '#ffb26b', 'left', 800);
+  txt(ctx, 'and the fish remembers your bait.', 388, y + 146, 15.5, '#ffb26b', 'left', 800);
 
   // Two lines so the heading fits inside the panel (right edge x=1256)
   // at a readable size instead of clipping past it on one line.
@@ -205,7 +210,14 @@ export function drawDayLedger(ctx, state) {
       862, ry + 47, 14.5, '#cfe8dd', 'left', 700);
     ry += 76;
   }
-  txt(ctx, nextGearGoal(state), 862, 596, 16, '#9fe8b1', 'left', 900);
+  txtFit(ctx, swimmingLine(state) + ' if landed', 862, ry + 2, 372, 15.5, '#ffb26b', 'left', 900, 11.5);
+  txt(ctx, 'NEXT GOALS', 862, ry + 34, 17, '#ffd97a', 'left', 900);
+  let gy = ry + 60;
+  for (const goal of nextGoals(state)) {
+    txtFit(ctx, '- ' + goal, 862, gy, 372, 14.5, '#ffffff', 'left', 700, 11);
+    gy += 24;
+  }
+  txtFit(ctx, '- ' + nextGearGoal(state), 862, gy, 372, 14.5, '#9fe8b1', 'left', 800, 11);
   txt(ctx, 'ENTER: next day - D or ESC: back to fishing', 804, 626, 16, '#9fc6bb', 'center', 800);
   txtShadow(ctx, 'dawn on the jetty', 168, 452, 17, '#ffffff', 'center', 800);
 }

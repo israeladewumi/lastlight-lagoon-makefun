@@ -23,7 +23,7 @@ Keeping a fish pays coins now. Releasing it is an investment: that individual fi
 - Catch cards with full value math, for example 18.40 kg x 900c = 16,560c with a PERFECT hook x1.5 making 24,840c.
 - 96 medals across 12 categories with 8 tiers each, an almanac grid of all 24 kinds plus the 6 legends with caught counts and best sizes, and a day ledger that itemises what the day was worth, including your released returners still growing offshore.
 - 3 modes: Day Trip against the clock, Legend Hunt for the named fish of the spot, and Zen with no clock at all.
-- Score is coins plus medal points, with the math shown on screen. Synthesised WebAudio splashes, bites and coin chimes, mutable with M. No libraries, no network, no external assets.
+- Score is coins plus medal points, with the math shown on screen: the day ledger spells out SCORE = purse + medal points, the almanac header tracks kinds and legends landed, the medal wall names all 12 categories with tiers earned, and every fight shows the keep-versus-release choice in coins (keep 24,840c now, or release and it returns 25.76 kg remembering your bait). Synthesised WebAudio splashes, bites and coin chimes, mutable with M. No libraries, no network, no external assets.
 
 ## How to play
 

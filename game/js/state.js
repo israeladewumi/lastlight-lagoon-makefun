@@ -1,10 +1,7 @@
 // state.js - one state object for the whole game, and the three modes.
 
-export const MODES = [
-  { id: 'day-trip', name: 'Day Trip', note: 'One day, 240 seconds, biggest ledger wins', daySeconds: 240 },
-  { id: 'legend-hunt', name: 'Legend Hunt', note: 'Land the named legend of this spot', daySeconds: 300 },
-  { id: 'zen', name: 'Zen', note: 'No clock. The lagoon, the line, the light', daySeconds: 0 },
-];
+export { MODES, modeOf } from './modes.js';
+import { MODES } from './modes.js';
 
 export const RULE_TEXT = 'RELEASE IT AND IT COMES BACK BIGGER: EVERY FISH YOU LET GO GROWS +40% AND REMEMBERS YOUR BAIT';
 export const TITLE_TEXT = 'LASTLIGHT LAGOON: 24 FISH KINDS, 6 LEGENDS, 96 MEDALS, 1 RULE';
@@ -68,10 +65,6 @@ export function createState() {
     frozen: false,
     t: 0,
   };
-}
-
-export function modeOf(state) {
-  return MODES[state.modeIndex];
 }
 
 export function say(state, text) {
